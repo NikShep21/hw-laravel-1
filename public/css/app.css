@@ -1,0 +1,256 @@
+:root {
+    font-family: Arial, sans-serif;
+    color: #222;
+    background: #f5f5f5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+a { color: #2457a7; }
+
+.site-header {
+    background: #fff;
+    border-bottom: 1px solid #ddd;
+}
+
+.header-inner,
+.footer-inner,
+.page-shell {
+    width: min(960px, calc(100% - 32px));
+    margin: 0 auto;
+}
+
+.header-inner {
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #222;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.brand-mark {
+    width: 30px;
+    color: #2457a7;
+}
+
+.main-nav {
+    display: flex;
+    gap: 20px;
+}
+
+.main-nav a {
+    padding: 8px 12px;
+    border-radius: 4px;
+    color: #444;
+    text-decoration: none;
+}
+
+.main-nav a:hover {
+    color: #2457a7;
+    background: #f0f4fa;
+}
+
+.main-nav a.active {
+    color: #2457a7;
+    background: #e6edf8;
+    font-weight: bold;
+}
+
+.page-shell {
+    flex: 1;
+    padding: 40px 0;
+}
+
+h1, h2, p { margin-top: 0; }
+
+h1 {
+    margin-bottom: 16px;
+    font-size: 30px;
+}
+
+p {
+    line-height: 1.6;
+    color: #555;
+}
+
+.content-card {
+    padding: 28px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.narrow-card {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.section-heading { margin-bottom: 24px; }
+
+.heading-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.button {
+    display: inline-block;
+    padding: 10px 16px;
+    border: 1px solid #2457a7;
+    border-radius: 4px;
+    color: #fff;
+    background: #2457a7;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover { background: #194681; }
+
+.button-secondary {
+    color: #2457a7;
+    background: #fff;
+}
+
+.button-secondary:hover { color: #fff; }
+
+.alert {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border: 1px solid;
+    border-radius: 4px;
+}
+
+.alert ul { margin-bottom: 0; }
+
+.alert-success {
+    color: #25613d;
+    background: #edf8f1;
+    border-color: #a8d5b8;
+}
+
+.alert-error {
+    color: #8b2432;
+    background: #fff1f2;
+    border-color: #e2aeb5;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.form-field-full { grid-column: 1 / -1; }
+.form-field label { font-weight: bold; }
+
+.form-field input,
+.form-field textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    font: inherit;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+    outline: 2px solid #b7c9e8;
+    border-color: #2457a7;
+}
+
+.form-field textarea { resize: vertical; }
+
+.field-hint {
+    color: #666;
+    font-size: 13px;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 11px;
+    border: 1px solid #ddd;
+    text-align: left;
+    vertical-align: top;
+}
+
+th { background: #eee; }
+
+.message-cell {
+    min-width: 220px;
+    white-space: pre-wrap;
+}
+
+.empty-state {
+    padding: 30px;
+    border: 1px dashed #aaa;
+    text-align: center;
+}
+
+.empty-state p { margin-bottom: 0; }
+
+.site-footer {
+    padding: 20px 0;
+    color: #666;
+    background: #fff;
+    border-top: 1px solid #ddd;
+}
+
+.footer-inner { font-size: 14px; }
+
+@media (max-width: 650px) {
+    .header-inner,
+    .heading-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .header-inner { padding: 14px 0; }
+
+    .main-nav {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .page-shell { padding: 24px 0; }
+    .content-card { padding: 20px; }
+    .form-grid { grid-template-columns: 1fr; }
+}
