@@ -317,7 +317,25 @@ p {
     margin-bottom: 20px;
 }
 
-.submission-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.submission-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.submission-back:hover { text-decoration: underline; }
+.submission-message { margin-top: 24px; }
+.submission-message h2 { margin-bottom: 6px; font-size: 16px; }
+
+.submission-message p {
+    margin-bottom: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .button-danger { border-color: #8b2432; background: #8b2432; }
 .button-danger:hover { background: #681b26; }
 
