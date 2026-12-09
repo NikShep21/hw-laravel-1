@@ -53,6 +53,8 @@ class FeedbackTest extends TestCase
             ->assertOk()
             ->assertSee(self::PAYLOAD['name'])
             ->assertSee(route('submissions.show', $submission), false)
+            ->assertSee(route('submissions.edit', $submission), false)
+            ->assertDontSee('href="'.route('submissions.index', ['category_id' => $category->id]).'"', false)
             ->assertDontSee(self::PAYLOAD['message'])
             ->assertDontSee($tag->name);
 
@@ -60,11 +62,14 @@ class FeedbackTest extends TestCase
             ->assertOk()
             ->assertSee($category->name)
             ->assertSee(self::PAYLOAD['message'])
-            ->assertSee($tag->name);
+            ->assertSee($tag->name)
+            ->assertDontSee('<form', false)
+            ->assertDontSee(route('submissions.edit', $submission), false);
 
         $this->get(route('submissions.edit', $submission))
             ->assertOk()
             ->assertSee($submission->subject)
+            ->assertSee('form="delete-submission"', false)
             ->assertDontSee($archivedTag->name);
         $this->put(route('submissions.update', $submission), [
             ...self::PAYLOAD,
@@ -112,13 +117,21 @@ class FeedbackTest extends TestCase
         $categoryNote = $category->notes()->create(['body' => 'Заметка категории']);
         $submission = $category->submissions()->create(self::PAYLOAD);
 
-        $this->post(route('submissions.notes.store', $submission), ['body' => 'Заметка обращения'])
-            ->assertRedirect(route('submissions.show', $submission));
+        $note = $submission->notes()->create(['body' => 'Заметка обращения']);
 
-        $this->assertTrue($submission->notes()->sole()->notable->is($submission));
+        $this->assertTrue($note->notable->is($submission));
         $this->assertTrue($categoryNote->notable->is($category));
-        $this->get(route('submissions.show', $submission))->assertSee('Заметка обращения');
-        $this->get(route('submissions.index', ['category_id' => $category->id]))->assertSee('Заметка категории');
+        $this->getJson(route('api.submissions.show', $submission))
+            ->assertOk()
+            ->assertJsonPath('data.notes.0.body', $note->body);
+        $this->get(route('submissions.show', $submission))
+            ->assertOk()
+            ->assertDontSee($note->body);
+        $this->post("/submissions/{$submission->id}/notes", ['body' => 'Новая заметка'])
+            ->assertNotFound();
+        $this->get(route('submissions.index', ['category_id' => $category->id]))
+            ->assertOk()
+            ->assertDontSee($categoryNote->body);
     }
 
     public function test_api_validates_filters_and_returns_related_resources(): void
@@ -152,10 +165,10 @@ class FeedbackTest extends TestCase
 
         Submission::create([...self::PAYLOAD, 'category_id' => $category->id, 'is_resolved' => true]);
         $this->getJson('/api/submissions?status=open')->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson('/api/submissions?status=resolved&category_id='.$category->id)
+        $this->getJson('/api/submissions?status=resolved')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.category.id', $category->id)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['id' => $category->id, 'name' => $category->name])
             ->assertJsonPath('meta.per_page', 15);
         $this->get('/api/submissions?status=other')->assertUnprocessable()->assertJsonValidationErrors('status');
 

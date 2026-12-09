@@ -15,16 +15,15 @@ class SubmissionController extends Controller
 {
     public function index(SubmissionFilterRequest $request): AnonymousResourceCollection
     {
-        $filters = $request->safe()->only(['status', 'category_id']);
+        $status = $request->validated('status');
 
         return SubmissionResource::collection(
             Submission::query()
                 ->with(['category', 'tags'])
-                ->withStatus($filters['status'] ?? null)
-                ->inCategory($filters['category_id'] ?? null)
+                ->withStatus($status)
                 ->newestFirst()
                 ->paginate(15)
-                ->appends($filters),
+                ->appends('status', $status),
         );
     }
 

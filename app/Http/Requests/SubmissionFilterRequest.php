@@ -10,7 +10,6 @@ class SubmissionFilterRequest extends FormRequest
     {
         return [
             'status' => ['nullable', 'in:open,resolved'],
-            'category_id' => ['nullable', 'uuid', 'exists:categories,id'],
             'page' => ['sometimes', 'required', 'integer', 'min:1'],
         ];
     }

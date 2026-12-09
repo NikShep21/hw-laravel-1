@@ -317,8 +317,7 @@ p {
     margin-bottom: 20px;
 }
 
-.notes { margin-top: 30px; }
-.note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.submission-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .button-danger { border-color: #8b2432; background: #8b2432; }
 .button-danger:hover { background: #681b26; }
 

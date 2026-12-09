@@ -14,4 +14,3 @@ Route::get('/submissions/{submission}', [FeedbackController::class, 'show'])->na
 Route::get('/submissions/{submission}/edit', [FeedbackController::class, 'edit'])->name('submissions.edit');
 Route::put('/submissions/{submission}', [FeedbackController::class, 'update'])->name('submissions.update');
 Route::delete('/submissions/{submission}', [FeedbackController::class, 'destroy'])->name('submissions.destroy');
-Route::post('/submissions/{submission}/notes', [FeedbackController::class, 'addNote'])->name('submissions.notes.store');

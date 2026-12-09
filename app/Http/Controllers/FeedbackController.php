@@ -10,29 +10,23 @@ use App\Models\Submission;
 use App\Models\Tag;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 class FeedbackController extends Controller
 {
     public function index(SubmissionFilterRequest $request): View
     {
-        $filters = $request->safe()->only(['status', 'category_id']);
-        $categoryId = $filters['category_id'] ?? null;
+        $status = $request->validated('status');
 
         $submissions = Submission::query()
             ->with('category')
-            ->withStatus($filters['status'] ?? null)
-            ->inCategory($categoryId)
+            ->withStatus($status)
             ->newestFirst()
             ->paginate(15)
-            ->appends($filters);
+            ->appends('status', $status);
 
         return view('feedback.index', [
             'submissions' => $submissions,
-            'filters' => $filters,
-            'selectedCategory' => $categoryId === null
-                ? null
-                : Category::with('notes')->withCount('submissions')->find($categoryId),
+            'status' => $status,
         ]);
     }
 
@@ -51,11 +45,10 @@ class FeedbackController extends Controller
 
     public function show(Submission $submission): View
     {
-        $submission->load(['category', 'tags', 'notes']);
+        $submission->load(['category', 'tags']);
+        $sections = $submission->tags->where('is_archived', false);
 
-        [$archivedTags, $sections] = $submission->tags->partition('is_archived');
-
-        return view('feedback.show', compact('submission', 'sections', 'archivedTags'));
+        return view('feedback.show', compact('submission', 'sections'));
     }
 
     public function edit(Submission $submission): View
@@ -75,20 +68,6 @@ class FeedbackController extends Controller
         $submission->delete();
 
         return to_route('submissions.index')->with('success', 'Обращение удалено.');
-    }
-
-    public function addNote(Request $request, Submission $submission): RedirectResponse
-    {
-        $validated = $request->validate([
-            'body' => ['required', 'string', 'max:1000'],
-        ], [
-            'body.required' => 'Введите текст заметки.',
-            'body.max' => 'Заметка не должна быть длиннее 1000 символов.',
-        ]);
-
-        $submission->notes()->create($validated);
-
-        return to_route('submissions.show', $submission)->with('success', 'Заметка добавлена.');
     }
 
     private function form(Submission $submission): View

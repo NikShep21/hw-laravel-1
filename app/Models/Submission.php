@@ -52,14 +52,6 @@ class Submission extends Model
     }
 
     #[Scope]
-    protected function inCategory(Builder $query, ?string $categoryId): void
-    {
-        if ($categoryId !== null) {
-            $query->where('category_id', $categoryId);
-        }
-    }
-
-    #[Scope]
     protected function newestFirst(Builder $query): void
     {
         $query->latest()->orderByDesc('id');

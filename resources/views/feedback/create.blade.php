@@ -93,7 +93,15 @@
             <button class="button" type="submit">{{ $submission->exists ? 'Сохранить изменения' : 'Отправить сообщение' }}</button>
             @if ($submission->exists)
                 <a class="button button-secondary" href="{{ route('submissions.show', $submission) }}">Отмена</a>
+                <button class="button button-danger" type="submit" form="delete-submission">Удалить</button>
             @endif
         </form>
+
+        @if ($submission->exists)
+            <form id="delete-submission" method="POST" action="{{ route('submissions.destroy', $submission) }}">
+                @csrf
+                @method('DELETE')
+            </form>
+        @endif
     </section>
 @endsection
