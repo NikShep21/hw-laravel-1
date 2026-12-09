@@ -344,18 +344,13 @@ td {
 
 th { background: #eee; }
 
-.message-cell {
-    min-width: 220px;
-    white-space: pre-wrap;
-}
-
 .empty-state {
     padding: 30px;
     border: 1px dashed #aaa;
     text-align: center;
 }
 
-.empty-state p { margin-bottom: 0; }
+.empty-state h2 { margin-bottom: 0; }
 
 .site-footer {
     padding: 20px 0;

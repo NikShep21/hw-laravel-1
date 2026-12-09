@@ -52,12 +52,14 @@ class FeedbackTest extends TestCase
         $this->get(route('submissions.index'))
             ->assertOk()
             ->assertSee(self::PAYLOAD['name'])
-            ->assertSee(self::PAYLOAD['message'])
+            ->assertSee(route('submissions.show', $submission), false)
+            ->assertDontSee(self::PAYLOAD['message'])
             ->assertDontSee($tag->name);
 
         $this->get(route('submissions.show', $submission))
             ->assertOk()
             ->assertSee($category->name)
+            ->assertSee(self::PAYLOAD['message'])
             ->assertSee($tag->name);
 
         $this->get(route('submissions.edit', $submission))
@@ -73,6 +75,13 @@ class FeedbackTest extends TestCase
         $this->assertTrue($submission->refresh()->is_resolved);
         $this->assertSame('Изменённая тема', $submission->subject);
         $this->assertTrue($submission->tags->sole()->is($archivedTag));
+
+        $this->get(route('submissions.index', ['status' => 'resolved']))
+            ->assertOk()
+            ->assertSee($submission->subject);
+        $this->get(route('submissions.index', ['status' => 'open']))
+            ->assertOk()
+            ->assertDontSee($submission->subject);
 
         $this->delete(route('submissions.destroy', $submission))->assertRedirect(route('submissions.index'));
         $this->assertSoftDeleted($submission);

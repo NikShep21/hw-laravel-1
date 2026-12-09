@@ -30,7 +30,6 @@ class FeedbackController extends Controller
         return view('feedback.index', [
             'submissions' => $submissions,
             'filters' => $filters,
-            'categories' => Category::orderBy('name')->get(),
             'selectedCategory' => $categoryId === null
                 ? null
                 : Category::with('notes')->withCount('submissions')->find($categoryId),
