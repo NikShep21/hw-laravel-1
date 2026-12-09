@@ -56,7 +56,7 @@
                 </div>
                 <div class="form-field">
                     <label for="category_id">Категория</label>
-                    <select id="category_id" name="category_id">
+                    <select class="feedback-select" id="category_id" name="category_id">
                         <option value="">Без категории</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category->id }}" @selected($textInput->get('category_id', $submission->category_id) === $category->id)>{{ $category->name }}</option>
@@ -66,7 +66,7 @@
                 @if ($submission->exists)
                     <div class="form-field">
                         <label for="is_resolved">Статус</label>
-                        <select id="is_resolved" name="is_resolved">
+                        <select class="feedback-select" id="is_resolved" name="is_resolved">
                             <option value="0" @selected(! $textInput->get('is_resolved', $submission->is_resolved))>Открыто</option>
                             <option value="1" @selected($textInput->get('is_resolved', $submission->is_resolved))>Решено</option>
                         </select>
@@ -76,14 +76,16 @@
                     @php
                         $selectedTags = (array) old('tag_ids', $submission->exists && !session()->hasOldInput() ? $submission->tags->modelKeys() : []);
                     @endphp
-                    <fieldset class="form-field-full">
-                        <legend>Метки</legend>
-                        @foreach ($tags as $tag)
-                            <label class="tag-option">
-                                <input name="tag_ids[]" type="checkbox" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags))>
-                                {{ $tag->name }}
-                            </label>
-                        @endforeach
+                    <fieldset class="form-field-full tag-fieldset">
+                        <legend>Метки <span class="field-hint">(необязательно)</span></legend>
+                        <div class="tag-options">
+                            @foreach ($tags as $tag)
+                                <label class="tag-option">
+                                    <input name="tag_ids[]" type="checkbox" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags))>
+                                    {{ $tag->name }}
+                                </label>
+                            @endforeach
+                        </div>
                     </fieldset>
                 @endif
             </div>

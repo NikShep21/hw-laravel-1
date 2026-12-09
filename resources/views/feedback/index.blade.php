@@ -20,13 +20,13 @@
 
         <form method="GET" action="{{ route('submissions.index') }}" class="filters">
             <label for="status">Статус</label>
-            <select id="status" name="status">
+            <select class="feedback-select" id="status" name="status">
                 <option value="">Все</option>
                 <option value="open" @selected(($filters['status'] ?? null) === 'open')>Открыто</option>
                 <option value="resolved" @selected(($filters['status'] ?? null) === 'resolved')>Решено</option>
             </select>
             <label for="category_id">Категория</label>
-            <select id="category_id" name="category_id">
+            <select class="feedback-select" id="category_id" name="category_id">
                 <option value="">Все</option>
                 @foreach ($categories as $category)
                     <option value="{{ $category->id }}" @selected(($filters['category_id'] ?? null) === $category->id)>{{ $category->name }}</option>
