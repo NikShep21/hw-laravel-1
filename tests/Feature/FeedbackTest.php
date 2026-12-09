@@ -26,13 +26,16 @@ class FeedbackTest extends TestCase
         $this->get(route('feedback.create'))
             ->assertOk()
             ->assertSee('Напишите нам')
+            ->assertSee('Разделы сайта')
+            ->assertSee('Главная страница')
+            ->assertDontSee('Нужен ответ')
             ->assertSee('name="message"', false);
     }
 
     public function test_web_feedback_can_be_created_read_updated_and_soft_deleted(): void
     {
         $category = Category::create(['name' => 'Поддержка']);
-        $tag = Tag::create(['name' => 'Вопрос']);
+        $tag = Tag::where('name', 'Форма обратной связи')->sole();
         $this->post(route('feedback.store'), self::PAYLOAD + [
             'category_id' => $category->id,
             'tag_ids' => [$tag->id],
@@ -43,18 +46,24 @@ class FeedbackTest extends TestCase
         $submission = Submission::sole();
         $this->assertTrue($category->submissions()->sole()->is($submission));
         $this->assertTrue($tag->submissions()->sole()->is($submission));
+        $archivedTag = Tag::forceCreate(['name' => 'Нужен ответ', 'is_archived' => true]);
+        $submission->tags()->attach($archivedTag);
 
         $this->get(route('submissions.index'))
             ->assertOk()
             ->assertSee(self::PAYLOAD['name'])
-            ->assertSee(self::PAYLOAD['message']);
+            ->assertSee(self::PAYLOAD['message'])
+            ->assertDontSee($tag->name);
 
         $this->get(route('submissions.show', $submission))
             ->assertOk()
             ->assertSee($category->name)
             ->assertSee($tag->name);
 
-        $this->get(route('submissions.edit', $submission))->assertOk()->assertSee($submission->subject);
+        $this->get(route('submissions.edit', $submission))
+            ->assertOk()
+            ->assertSee($submission->subject)
+            ->assertDontSee($archivedTag->name);
         $this->put(route('submissions.update', $submission), [
             ...self::PAYLOAD,
             'subject' => 'Изменённая тема',
@@ -63,7 +72,7 @@ class FeedbackTest extends TestCase
 
         $this->assertTrue($submission->refresh()->is_resolved);
         $this->assertSame('Изменённая тема', $submission->subject);
-        $this->assertCount(0, $submission->tags);
+        $this->assertTrue($submission->tags->sole()->is($archivedTag));
 
         $this->delete(route('submissions.destroy', $submission))->assertRedirect(route('submissions.index'));
         $this->assertSoftDeleted($submission);

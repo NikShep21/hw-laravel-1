@@ -49,7 +49,7 @@ class SubmissionRequest extends FormRequest
             'message.max' => 'Сообщение не должно быть длиннее 2000 символов.',
             'category_id.uuid' => 'Выберите категорию из списка.',
             'category_id.exists' => 'Выбранная категория не найдена.',
-            'tag_ids.*.exists' => 'Одна из выбранных меток не найдена.',
+            'tag_ids.*.exists' => 'Один из выбранных разделов не найден.',
         ];
     }
 }

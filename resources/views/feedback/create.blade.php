@@ -72,17 +72,17 @@
                         </select>
                     </div>
                 @endif
-                @if ($tags->isNotEmpty())
+                @if ($sections->isNotEmpty())
                     @php
                         $selectedTags = (array) old('tag_ids', $submission->exists && !session()->hasOldInput() ? $submission->tags->modelKeys() : []);
                     @endphp
                     <fieldset class="form-field-full tag-fieldset">
-                        <legend>Метки <span class="field-hint">(необязательно)</span></legend>
+                        <legend>Разделы сайта <span class="field-hint">(необязательно)</span></legend>
                         <div class="tag-options">
-                            @foreach ($tags as $tag)
+                            @foreach ($sections as $section)
                                 <label class="tag-option">
-                                    <input name="tag_ids[]" type="checkbox" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags))>
-                                    {{ $tag->name }}
+                                    <input name="tag_ids[]" type="checkbox" value="{{ $section->id }}" @checked(in_array($section->id, $selectedTags))>
+                                    {{ $section->name }}
                                 </label>
                             @endforeach
                         </div>

@@ -14,8 +14,11 @@
         @if ($submission->category)
             <p><strong>Категория</strong> <a href="{{ route('submissions.index', ['category_id' => $submission->category_id]) }}">{{ $submission->category->name }}</a></p>
         @endif
-        @if ($submission->tags->isNotEmpty())
-            <p><strong>Метки</strong> {{ $submission->tags->pluck('name')->implode(', ') }}</p>
+        @if ($sections->isNotEmpty())
+            <p><strong>Разделы сайта</strong> {{ $sections->pluck('name')->implode(', ') }}</p>
+        @endif
+        @if ($archivedTags->isNotEmpty())
+            <p><strong>Прежние метки</strong> {{ $archivedTags->pluck('name')->implode(', ') }}</p>
         @endif
         <p class="note">{{ $submission->message }}</p>
 

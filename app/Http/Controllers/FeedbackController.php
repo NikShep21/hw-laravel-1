@@ -20,7 +20,7 @@ class FeedbackController extends Controller
         $categoryId = $filters['category_id'] ?? null;
 
         $submissions = Submission::query()
-            ->with(['category', 'tags'])
+            ->with('category')
             ->withStatus($filters['status'] ?? null)
             ->inCategory($categoryId)
             ->newestFirst()
@@ -54,7 +54,9 @@ class FeedbackController extends Controller
     {
         $submission->load(['category', 'tags', 'notes']);
 
-        return view('feedback.show', compact('submission'));
+        [$archivedTags, $sections] = $submission->tags->partition('is_archived');
+
+        return view('feedback.show', compact('submission', 'sections', 'archivedTags'));
     }
 
     public function edit(Submission $submission): View
@@ -64,7 +66,7 @@ class FeedbackController extends Controller
 
     public function update(SubmissionRequest $request, Submission $submission, SaveSubmission $save): RedirectResponse
     {
-        $save->handle($submission, $request->validated() + ['tag_ids' => []]);
+        $save->handle($submission, $request->validated() + ['tag_ids' => []], preserveArchivedTags: true);
 
         return to_route('submissions.show', $submission)->with('success', 'Обращение обновлено.');
     }
@@ -95,7 +97,7 @@ class FeedbackController extends Controller
         return view('feedback.create', [
             'submission' => $submission,
             'categories' => Category::orderBy('name')->get(),
-            'tags' => Tag::orderBy('name')->get(),
+            'sections' => Tag::where('is_archived', false)->orderBy('name')->get(),
         ]);
     }
 }

@@ -56,7 +56,7 @@
                             <th>Имя</th>
                             <th>Email</th>
                             <th>Тема</th>
-                            <th>Категория и метки</th>
+                            <th>Категория</th>
                             <th>Статус</th>
                             <th>Сообщение</th>
                         </tr>
@@ -71,9 +71,6 @@
                                 <td>
                                     @if ($submission->category)
                                         <a href="{{ route('submissions.index', ['category_id' => $submission->category_id]) }}">{{ $submission->category->name }}</a>
-                                    @endif
-                                    @if ($submission->tags->isNotEmpty())
-                                        <div>{{ $submission->tags->pluck('name')->implode(', ') }}</div>
                                     @endif
                                 </td>
                                 <td>{{ $submission->is_resolved ? 'Решено' : 'Открыто' }}</td>
