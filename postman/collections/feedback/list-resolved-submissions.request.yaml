@@ -1,0 +1,20 @@
+$kind: http-request
+name: list resolved submissions
+order: 5000
+method: GET
+url: '{{base_url}}/api/submissions?status=resolved'
+queryParams:
+  status: resolved
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 200 and expected response', function () {
+        pm.response.to.have.status(200);
+        const { data, meta } = pm.response.json();
+        pm.expect(meta.per_page).to.equal(15);
+        pm.expect(data.every(submission => submission.is_resolved)).to.equal(true);
+        pm.expect(data.some(submission => submission.id === pm.collectionVariables.get('submission_id'))).to.equal(true);
+      });

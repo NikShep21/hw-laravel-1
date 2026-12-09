@@ -2,11 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
+use App\Models\Submission;
+use App\Models\Tag;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class FeedbackTest extends TestCase
 {
+    use RefreshDatabase;
+
+    private const PAYLOAD = [
+        'name' => 'Анна Иванова',
+        'email' => 'anna@example.com',
+        'subject' => 'Вопрос по приложению',
+        'message' => 'Это тестовое сообщение для проверки сохранения.',
+    ];
+
     public function test_feedback_form_is_available(): void
     {
         $this->get(route('feedback.create'))
@@ -15,67 +29,146 @@ class FeedbackTest extends TestCase
             ->assertSee('name="message"', false);
     }
 
-    public function test_valid_feedback_is_saved_to_a_unique_json_file(): void
+    public function test_web_feedback_can_be_created_read_updated_and_soft_deleted(): void
     {
-        Storage::fake('local');
-
-        $response = $this->post(route('feedback.store'), [
-            'name' => 'Анна Иванова',
-            'email' => 'anna@example.com',
-            'subject' => 'Вопрос по приложению',
-            'message' => 'Это тестовое сообщение для проверки сохранения.',
-        ]);
-
-        $response
-            ->assertRedirect(route('feedback.create'))
+        $category = Category::create(['name' => 'Поддержка']);
+        $tag = Tag::create(['name' => 'Вопрос']);
+        $this->post(route('feedback.store'), self::PAYLOAD + [
+            'category_id' => $category->id,
+            'tag_ids' => [$tag->id],
+        ])->assertRedirect(route('feedback.create'))
             ->assertSessionHasNoErrors()
             ->assertSessionHas('success');
 
-        $files = Storage::disk('local')->files('feedback');
+        $submission = Submission::sole();
+        $this->assertTrue($category->submissions()->sole()->is($submission));
+        $this->assertTrue($tag->submissions()->sole()->is($submission));
 
-        $this->assertCount(1, $files);
-        $this->assertMatchesRegularExpression('/^feedback\/[0-9a-f-]{36}\.json$/', $files[0]);
+        $this->get(route('submissions.index'))
+            ->assertOk()
+            ->assertSee(self::PAYLOAD['name'])
+            ->assertSee(self::PAYLOAD['message']);
 
-        $submission = json_decode(Storage::disk('local')->get($files[0]), true, flags: JSON_THROW_ON_ERROR);
+        $this->get(route('submissions.show', $submission))
+            ->assertOk()
+            ->assertSee($category->name)
+            ->assertSee($tag->name);
 
-        $this->assertSame('Анна Иванова', $submission['name']);
-        $this->assertSame('anna@example.com', $submission['email']);
-        $this->assertArrayHasKey('created_at', $submission);
+        $this->get(route('submissions.edit', $submission))->assertOk()->assertSee($submission->subject);
+        $this->put(route('submissions.update', $submission), [
+            ...self::PAYLOAD,
+            'subject' => 'Изменённая тема',
+            'is_resolved' => '1',
+        ])->assertRedirect(route('submissions.show', $submission));
+
+        $this->assertTrue($submission->refresh()->is_resolved);
+        $this->assertSame('Изменённая тема', $submission->subject);
+        $this->assertCount(0, $submission->tags);
+
+        $this->delete(route('submissions.destroy', $submission))->assertRedirect(route('submissions.index'));
+        $this->assertSoftDeleted($submission);
+        $this->get(route('submissions.show', $submission))->assertNotFound();
+        $this->get(route('submissions.index'))->assertDontSee($submission->subject);
     }
 
     public function test_invalid_feedback_is_rejected(): void
     {
-        Storage::fake('local');
-
         $this->from(route('feedback.create'))
+            ->followingRedirects()
             ->post(route('feedback.store'), [
                 'name' => '',
                 'email' => 'not-an-email',
-                'subject' => '',
+                'subject' => ['Некорректное значение'],
                 'message' => 'Коротко',
             ])
-            ->assertRedirect(route('feedback.create'))
-            ->assertSessionHasErrors(['name', 'email', 'subject', 'message']);
+            ->assertOk()
+            ->assertSee('Проверьте заполнение формы')
+            ->assertSee('Введите корректный адрес электронной почты.');
 
-        $this->assertSame([], Storage::disk('local')->files('feedback'));
+        $this->assertDatabaseEmpty('submissions');
     }
 
-    public function test_submissions_are_rendered_in_the_table(): void
+    public function test_notes_belong_to_both_submissions_and_categories(): void
     {
-        Storage::fake('local');
-        Storage::disk('local')->put('feedback/example.json', json_encode([
-            'id' => 'example',
-            'name' => 'Иван Петров',
-            'email' => 'ivan@example.com',
-            'subject' => 'Тестовая тема',
-            'message' => 'Содержимое тестового обращения.',
+        $category = Category::create(['name' => 'Поддержка']);
+        $categoryNote = $category->notes()->create(['body' => 'Заметка категории']);
+        $submission = $category->submissions()->create(self::PAYLOAD);
+
+        $this->post(route('submissions.notes.store', $submission), ['body' => 'Заметка обращения'])
+            ->assertRedirect(route('submissions.show', $submission));
+
+        $this->assertTrue($submission->notes()->sole()->notable->is($submission));
+        $this->assertTrue($categoryNote->notable->is($category));
+        $this->get(route('submissions.show', $submission))->assertSee('Заметка обращения');
+        $this->get(route('submissions.index', ['category_id' => $category->id]))->assertSee('Заметка категории');
+    }
+
+    public function test_api_validates_filters_and_returns_related_resources(): void
+    {
+        $category = Category::create(['name' => 'Поддержка']);
+        $tag = Tag::create(['name' => 'Вопрос']);
+
+        $this->postJson('/api/submissions', self::PAYLOAD + ['tag_ids' => [$tag->id + 1]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('tag_ids.0');
+
+        $record = $this->postJson('/api/submissions', self::PAYLOAD + [
+            'category_id' => $category->id,
+            'tag_ids' => [$tag->id],
+        ])->assertCreated()
+            ->assertJsonPath('data.is_resolved', false)
+            ->assertJsonPath('data.category.name', $category->name)
+            ->assertJsonPath('data.tags.0.name', $tag->name)
+            ->json('data');
+
+        $path = '/api/submissions/'.$record['id'];
+        $this->getJson($path)->assertOk()->assertJsonPath('data.notes', []);
+        $this->patchJson($path, ['is_resolved' => true])
+            ->assertOk()
+            ->assertJsonPath('data.is_resolved', true)
+            ->assertJsonPath('data.tags.0.id', $tag->id);
+        $this->patchJson($path, ['category_id' => null, 'tag_ids' => []])
+            ->assertOk()
+            ->assertJsonPath('data.category', null)
+            ->assertJsonPath('data.tags', []);
+
+        Submission::create([...self::PAYLOAD, 'category_id' => $category->id, 'is_resolved' => true]);
+        $this->getJson('/api/submissions?status=open')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/submissions?status=resolved&category_id='.$category->id)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.category.id', $category->id)
+            ->assertJsonPath('meta.per_page', 15);
+        $this->get('/api/submissions?status=other')->assertUnprocessable()->assertJsonValidationErrors('status');
+
+        $this->deleteJson($path)->assertNoContent();
+        $this->getJson($path)->assertNotFound();
+        $this->assertSoftDeleted('submissions', ['id' => $record['id']]);
+    }
+
+    public function test_import_preserves_legacy_identity_and_does_not_restore_deleted_records(): void
+    {
+        $disk = Storage::fake('local');
+        $id = (string) Str::uuid();
+        $path = "feedback/{$id}.json";
+
+        $disk->put($path, json_encode(self::PAYLOAD + [
+            'id' => $id,
             'created_at' => '2026-11-06T10:00:00+08:00',
         ], JSON_THROW_ON_ERROR));
 
-        $this->get(route('submissions.index'))
-            ->assertOk()
-            ->assertSee('Иван Петров')
-            ->assertSee('Тестовая тема')
-            ->assertSee('Содержимое тестового обращения.');
+        $this->artisan('feedback:import')->assertSuccessful();
+        $submission = Submission::sole();
+        $this->assertSame($id, $submission->id);
+        $this->assertSame('2026-11-06T10:00:00+08:00', $submission->created_at->toIso8601String());
+
+        $submission->update(['subject' => 'Тема после импорта']);
+        $submission->delete();
+        $disk->put('feedback/bad.json', '{');
+
+        $this->artisan('feedback:import')->assertFailed();
+        $this->assertSame('Тема после импорта', Submission::withTrashed()->sole()->subject);
+        $this->assertSoftDeleted($submission);
+        $disk->assertExists($path);
     }
 }

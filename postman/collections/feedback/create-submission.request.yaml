@@ -1,0 +1,24 @@
+$kind: http-request
+name: create submission
+order: 2000
+method: POST
+url: '{{base_url}}/api/submissions'
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |
+    {"name":"API Test","email":"api-test@example.com","subject":"Postman feedback","message":"A feedback message for the local API check."}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 201 and expected response', function () {
+        pm.response.to.have.status(201);
+        const { data } = pm.response.json();
+        pm.expect(data.is_resolved).to.equal(false);
+        pm.expect(data.notes).to.deep.equal([]);
+        pm.expect(data.id).to.be.a('string');
+        pm.collectionVariables.set('submission_id', data.id);
+      });

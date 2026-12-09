@@ -1,0 +1,22 @@
+$kind: http-request
+name: resolve submission
+order: 4000
+method: PATCH
+url: '{{base_url}}/api/submissions/{{submission_id}}'
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |
+    {"is_resolved":true}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 200 and expected response', function () {
+        pm.response.to.have.status(200);
+        const { data } = pm.response.json();
+        pm.expect(data.is_resolved).to.equal(true);
+        pm.expect(data.subject).to.equal('Postman feedback');
+      });

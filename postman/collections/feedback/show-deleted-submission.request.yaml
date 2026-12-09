@@ -1,0 +1,16 @@
+$kind: http-request
+name: show deleted submission
+order: 7000
+method: GET
+url: '{{base_url}}/api/submissions/{{submission_id}}'
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 404 and expected response', function () {
+        pm.response.to.have.status(404);
+        pm.expect(pm.response.json()).to.have.property('message');
+        pm.collectionVariables.unset('submission_id');
+      });

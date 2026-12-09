@@ -1,0 +1,15 @@
+$kind: http-request
+name: delete submission
+order: 6000
+method: DELETE
+url: '{{base_url}}/api/submissions/{{submission_id}}'
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 204 and expected response', function () {
+        pm.response.to.have.status(204);
+        pm.expect(pm.response.text()).to.equal('');
+      });

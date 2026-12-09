@@ -1,12 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Обратная связь — '.config('app.name'))
+@section('title', ($submission->exists ? 'Редактирование' : 'Обратная связь').' — '.config('app.name'))
 
 @section('content')
+    @php
+        $textInput = collect(session()->getOldInput())->filter(fn ($value) => is_string($value) || $value === null);
+    @endphp
+
     <section class="content-card narrow-card">
         <div class="section-heading">
-            <h1>Напишите нам</h1>
-            <p>Заполните все поля формы.</p>
+            <h1>{{ $submission->exists ? 'Редактировать обращение' : 'Напишите нам' }}</h1>
         </div>
 
         @if (session('success'))
@@ -24,33 +27,71 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('feedback.store') }}" novalidate>
+        <form method="POST" action="{{ $submission->exists ? route('submissions.update', $submission) : route('feedback.store') }}" novalidate>
             @csrf
+            @if ($submission->exists)
+                @method('PUT')
+            @endif
 
             <div class="form-grid">
                 <div class="form-field">
                     <label for="name">Имя</label>
-                    <input id="name" name="name" type="text" value="{{ old('name') }}" maxlength="100" autocomplete="name" required>
+                    <input id="name" name="name" type="text" value="{{ $textInput->get('name', $submission->name) }}" maxlength="100" autocomplete="name" required>
                 </div>
 
                 <div class="form-field">
                     <label for="email">Email</label>
-                    <input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255" autocomplete="email" required>
+                    <input id="email" name="email" type="email" value="{{ $textInput->get('email', $submission->email) }}" maxlength="255" autocomplete="email" required>
                 </div>
 
                 <div class="form-field form-field-full">
                     <label for="subject">Тема</label>
-                    <input id="subject" name="subject" type="text" value="{{ old('subject') }}" maxlength="150" required>
+                    <input id="subject" name="subject" type="text" value="{{ $textInput->get('subject', $submission->subject) }}" maxlength="150" required>
                 </div>
 
                 <div class="form-field form-field-full">
                     <label for="message">Сообщение</label>
-                    <textarea id="message" name="message" rows="7" minlength="10" maxlength="2000" required>{{ old('message') }}</textarea>
+                    <textarea id="message" name="message" rows="7" minlength="10" maxlength="2000" required>{{ $textInput->get('message', $submission->message) }}</textarea>
                     <span class="field-hint">От 10 до 2000 символов</span>
                 </div>
+                <div class="form-field">
+                    <label for="category_id">Категория</label>
+                    <select id="category_id" name="category_id">
+                        <option value="">Без категории</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}" @selected($textInput->get('category_id', $submission->category_id) === $category->id)>{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @if ($submission->exists)
+                    <div class="form-field">
+                        <label for="is_resolved">Статус</label>
+                        <select id="is_resolved" name="is_resolved">
+                            <option value="0" @selected(! $textInput->get('is_resolved', $submission->is_resolved))>Открыто</option>
+                            <option value="1" @selected($textInput->get('is_resolved', $submission->is_resolved))>Решено</option>
+                        </select>
+                    </div>
+                @endif
+                @if ($tags->isNotEmpty())
+                    @php
+                        $selectedTags = (array) old('tag_ids', $submission->exists && !session()->hasOldInput() ? $submission->tags->modelKeys() : []);
+                    @endphp
+                    <fieldset class="form-field-full">
+                        <legend>Метки</legend>
+                        @foreach ($tags as $tag)
+                            <label class="tag-option">
+                                <input name="tag_ids[]" type="checkbox" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags))>
+                                {{ $tag->name }}
+                            </label>
+                        @endforeach
+                    </fieldset>
+                @endif
             </div>
 
-            <button class="button" type="submit">Отправить сообщение</button>
+            <button class="button" type="submit">{{ $submission->exists ? 'Сохранить изменения' : 'Отправить сообщение' }}</button>
+            @if ($submission->exists)
+                <a class="button button-secondary" href="{{ route('submissions.show', $submission) }}">Отмена</a>
+            @endif
         </form>
     </section>
 @endsection

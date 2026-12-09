@@ -1,0 +1,17 @@
+$kind: http-request
+name: show submission
+order: 3000
+method: GET
+url: '{{base_url}}/api/submissions/{{submission_id}}'
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 200 and expected response', function () {
+        pm.response.to.have.status(200);
+        const { data } = pm.response.json();
+        pm.expect(data.id).to.equal(pm.collectionVariables.get('submission_id'));
+        pm.expect(data.subject).to.equal('Postman feedback');
+      });

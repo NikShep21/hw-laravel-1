@@ -1,58 +1,69 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Обратная связь · v1.1
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel-приложение для работы с обращениями. В версии v1.0 форма сохраняла их в JSON-файлы. В v1.1 обращения хранятся в базе данных и доступны через веб-интерфейс и [JSON API](#api-обращений).
 
-## About Laravel
+## Запуск
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Нужны PHP 8.5 с `pdo_sqlite` и Composer. В новом клоне выполните:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+php -r "copy('.env.example', '.env'); touch('database/database.sqlite');"
+php artisan key:generate
+php artisan migrate
+php artisan db:seed --class=FeedbackSeeder
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Откройте [форму обращения](http://127.0.0.1:8000/feedback) или [список обращений](http://127.0.0.1:8000/submissions). Seeder добавляет категории, метки и подсказку для категории «Техническая поддержка».
 
-## Contributing
+### Переход с v1.0
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+В существующей копии сохраните свой `.env` и файлы из `storage/app/private/feedback`. Выполните `composer install`, `php artisan migrate`, `php artisan db:seed --class=FeedbackSeeder` и `php artisan feedback:import`.
 
-## Code of Conduct
+Команда перенесёт UUID и исходную дату каждого обращения. Её можно запускать повторно. Уже импортированные обращения сохранят изменения и состояние мягкого удаления. Исходные файлы остаются на диске. Команда сообщает о некорректных файлах и возвращает код 1, если встретила хотя бы один.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Как проверить связи
 
-## Security Vulnerabilities
+| Связь | Действие в приложении |
+| --- | --- |
+| `Submission::category()` — `BelongsTo` | Выберите категорию в форме и откройте карточку обращения. |
+| `Category::submissions()` — `HasMany` | Нажмите на категорию в списке. Страница покажет отфильтрованные записи и число неудалённых обращений в категории. |
+| `Submission::tags()`, `Tag::submissions()` — `BelongsToMany` | Назначьте несколько меток и проверьте их в таблице, карточке или JSON-ответе. |
+| `Submission::notes()`, `Category::notes()`, `Note::notable()` — `MorphMany` и `MorphTo` | Добавьте заметку в карточке. Выберите категорию «Техническая поддержка», чтобы увидеть заметку, связанную с категорией. |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Фильтры веб-списка и API применяют scopes `withStatus`, `inCategory` и `newestFirst`. Удаление заполняет `deleted_at` и скрывает обращение в обоих интерфейсах.
 
-## License
+## Проверки
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan test
+postman collection run postman/collections/feedback
+```
+
+Коллекция Postman работает с локальным сервером на порту 8000 и создаёт собственное тестовое обращение для проверки API.
+
+## API обращений
+
+Базовый путь — `/api/submissions`. Успешные ответы с обращениями возвращают объект `data`. В списке также есть `links` и `meta` для постраничной навигации. Все операции доступны в учебном приложении локально без авторизации.
+
+| Метод и путь | Назначение | Успех |
+| --- | --- | --- |
+| `GET /api/submissions` | Список по 15 записей, новые первыми | `200` |
+| `POST /api/submissions` | Создать обращение | `201` |
+| `GET /api/submissions/{id}` | Просмотреть обращение с заметками | `200` |
+| `PUT /api/submissions/{id}` | Обновить все обязательные поля и переданные дополнительные | `200` |
+| `PATCH /api/submissions/{id}` | Обновить переданные поля | `200` |
+| `DELETE /api/submissions/{id}` | Мягко удалить обращение | `204` |
+
+Фильтры списка: `status=open` или `status=resolved`, `category_id` и `page`. Удалённые обращения скрыты из списка, операции по их UUID возвращают `404`. Ошибки валидации возвращают `422` с полями `message` и `errors`.
+
+Обязательные поля для POST и PUT — `name` (до 100 символов), `email` (Email до 255 символов), `subject` (до 150 символов), `message` (10–2000 символов). Дополнительно можно передать `category_id` (UUID существующей категории или `null`), `tag_ids` (до 20 уникальных целочисленных ID существующих меток) и `is_resolved` (логическое значение, по умолчанию false при создании). Передайте `[]`, чтобы удалить все метки. Идентификаторы категорий и меток доступны в списках выбора веб-формы и в JSON связанных обращений.
+
+Объект обращения содержит `id` (UUID), `name`, `email`, `subject`, `message`, `is_resolved`, `created_at`, `updated_at`, `category` (объект с `id` и `name` или null) и `tags` (массив объектов с `id` и `name`). POST, GET по ID, PUT и PATCH также возвращают `notes` (массив объектов с `id`, `body` и `created_at`).
+
+```bash
+curl -X POST http://localhost:8000/api/submissions \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Анна","email":"anna@example.com","subject":"Вопрос","message":"Как пользоваться приложением?"}'
+```

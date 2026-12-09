@@ -2,83 +2,100 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\SaveSubmission;
+use App\Http\Requests\SubmissionFilterRequest;
+use App\Http\Requests\SubmissionRequest;
+use App\Models\Category;
+use App\Models\Submission;
+use App\Models\Tag;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use JsonException;
-use RuntimeException;
 
 class FeedbackController extends Controller
 {
-    public function index(): View
+    public function index(SubmissionFilterRequest $request): View
     {
-        $submissions = collect(Storage::disk('local')->files('feedback'))
-            ->map(function (string $path): ?array {
-                try {
-                    $submission = json_decode(
-                        Storage::disk('local')->get($path),
-                        true,
-                        flags: JSON_THROW_ON_ERROR,
-                    );
-                } catch (JsonException) {
-                    return null;
-                }
+        $filters = $request->safe()->only(['status', 'category_id']);
+        $categoryId = $filters['category_id'] ?? null;
 
-                return is_array($submission) ? $submission : null;
-            })
-            ->filter()
-            ->sortByDesc('created_at')
-            ->values();
+        $submissions = Submission::query()
+            ->with(['category', 'tags'])
+            ->withStatus($filters['status'] ?? null)
+            ->inCategory($categoryId)
+            ->newestFirst()
+            ->paginate(15)
+            ->appends($filters);
 
-        return view('feedback.index', compact('submissions'));
+        return view('feedback.index', [
+            'submissions' => $submissions,
+            'filters' => $filters,
+            'categories' => Category::orderBy('name')->get(),
+            'selectedCategory' => $categoryId === null
+                ? null
+                : Category::with('notes')->withCount('submissions')->find($categoryId),
+        ]);
     }
 
     public function create(): View
     {
-        return view('feedback.create');
+        return $this->form(new Submission);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(SubmissionRequest $request, SaveSubmission $save): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255'],
-            'subject' => ['required', 'string', 'max:150'],
-            'message' => ['required', 'string', 'min:10', 'max:2000'],
-        ], [
-            'name.required' => 'Укажите ваше имя.',
-            'name.max' => 'Имя не должно быть длиннее 100 символов.',
-            'email.required' => 'Укажите адрес электронной почты.',
-            'email.email' => 'Введите корректный адрес электронной почты.',
-            'email.max' => 'Email не должен быть длиннее 255 символов.',
-            'subject.required' => 'Укажите тему сообщения.',
-            'subject.max' => 'Тема не должна быть длиннее 150 символов.',
-            'message.required' => 'Введите сообщение.',
-            'message.min' => 'Сообщение должно содержать не менее 10 символов.',
-            'message.max' => 'Сообщение не должно быть длиннее 2000 символов.',
-        ]);
-
-        $submission = [
-            'id' => (string) Str::uuid(),
-            ...$validated,
-            'created_at' => now()->toIso8601String(),
-        ];
-
-        $stored = Storage::disk('local')->put(
-            "feedback/{$submission['id']}.json",
-            json_encode(
-                $submission,
-                JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
-            ),
-        );
-
-        if (! $stored) {
-            throw new RuntimeException('Не удалось сохранить обращение.');
-        }
+        $save->handle(new Submission, $request->validated());
 
         return to_route('feedback.create')
             ->with('success', 'Спасибо! Ваше сообщение успешно сохранено.');
+    }
+
+    public function show(Submission $submission): View
+    {
+        $submission->load(['category', 'tags', 'notes']);
+
+        return view('feedback.show', compact('submission'));
+    }
+
+    public function edit(Submission $submission): View
+    {
+        return $this->form($submission->load('tags'));
+    }
+
+    public function update(SubmissionRequest $request, Submission $submission, SaveSubmission $save): RedirectResponse
+    {
+        $save->handle($submission, $request->validated() + ['tag_ids' => []]);
+
+        return to_route('submissions.show', $submission)->with('success', 'Обращение обновлено.');
+    }
+
+    public function destroy(Submission $submission): RedirectResponse
+    {
+        $submission->delete();
+
+        return to_route('submissions.index')->with('success', 'Обращение удалено.');
+    }
+
+    public function addNote(Request $request, Submission $submission): RedirectResponse
+    {
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:1000'],
+        ], [
+            'body.required' => 'Введите текст заметки.',
+            'body.max' => 'Заметка не должна быть длиннее 1000 символов.',
+        ]);
+
+        $submission->notes()->create($validated);
+
+        return to_route('submissions.show', $submission)->with('success', 'Заметка добавлена.');
+    }
+
+    private function form(Submission $submission): View
+    {
+        return view('feedback.create', [
+            'submission' => $submission,
+            'categories' => Category::orderBy('name')->get(),
+            'tags' => Tag::orderBy('name')->get(),
+        ]);
     }
 }

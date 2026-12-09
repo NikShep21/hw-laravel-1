@@ -1,0 +1,20 @@
+$kind: http-request
+name: invalid submission
+order: 1000
+method: POST
+url: '{{base_url}}/api/submissions'
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |
+    {"email":"invalid"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 422 and expected response', function () {
+        pm.response.to.have.status(422);
+        pm.expect(pm.response.json().errors).to.have.property('email');
+      });

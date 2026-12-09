@@ -176,6 +176,7 @@ p {
 .form-field label { font-weight: bold; }
 
 .form-field input,
+.form-field select,
 .form-field textarea {
     width: 100%;
     padding: 10px;
@@ -191,6 +192,22 @@ p {
 }
 
 .form-field textarea { resize: vertical; }
+
+.tag-option { display: inline-block; margin-right: 14px; }
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.filters select { padding: 8px; font: inherit; }
+.notes { margin-top: 30px; }
+.note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.button-danger { border-color: #8b2432; background: #8b2432; }
+.button-danger:hover { background: #681b26; }
 
 .field-hint {
     color: #666;
