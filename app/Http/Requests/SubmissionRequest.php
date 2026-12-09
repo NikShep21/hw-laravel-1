@@ -2,23 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\SubmissionContentRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SubmissionRequest extends FormRequest
 {
-    public static function contentRules(): array
-    {
-        return [
-            'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255'],
-            'subject' => ['required', 'string', 'max:150'],
-            'message' => ['required', 'string', 'min:10', 'max:2000'],
-        ];
-    }
-
     public function rules(): array
     {
-        $rules = self::contentRules();
+        $rules = SubmissionContentRules::rules();
 
         if ($this->isMethod('PATCH')) {
             foreach ($rules as $field => $fieldRules) {

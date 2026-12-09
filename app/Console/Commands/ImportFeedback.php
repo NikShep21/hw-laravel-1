@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Http\Requests\SubmissionRequest;
 use App\Models\Submission;
+use App\Validation\SubmissionContentRules;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -34,7 +34,7 @@ class ImportFeedback extends Command
                 $data = null;
             }
 
-            $validator = Validator::make(is_array($data) ? $data : [], SubmissionRequest::contentRules() + [
+            $validator = Validator::make(is_array($data) ? $data : [], SubmissionContentRules::rules() + [
                 'id' => ['required', 'uuid'],
                 'created_at' => ['required', 'date_format:Y-m-d\\TH:i:sP'],
             ]);
